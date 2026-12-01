@@ -86,22 +86,68 @@
   const planName = (id) => (state.plans.find((p) => p.id === id) || {}).name || id;
   const pendingPayment = () => state.payments.find((p) => p.status === 'pending');
 
+  function getFallbackPaymentMethods() {
+    const cfg = window.BC?.cfg || {};
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem('bc_admin_payment_methods') || 'null');
+    } catch (e) {}
+
+    return [
+      {
+        id: 'apple_pay',
+        label: 'Apple Pay',
+        instructions: (saved && saved.apple_pay) || cfg.APPLE_PAY || cfg.apple_pay || 'Apple Pay: (Admin Phone / Apple ID)'
+      },
+      {
+        id: 'cash_app',
+        label: 'Cash App',
+        instructions: (saved && saved.cash_app) || cfg.CASHAPP || cfg.cashapp || cfg.CASH_APP || ''
+      },
+      {
+        id: 'chime',
+        label: 'Chime',
+        instructions: (saved && saved.chime) || cfg.CHIME || cfg.chime || 'ChimeSign: '
+      },
+      {
+        id: 'zelle',
+        label: 'Zelle',
+        instructions: (saved && saved.zelle) || cfg.ZELLE || cfg.zelle || 'Zelle: payments@betcoach.com'
+      }
+    ];
+  }
+
+  function resolvePaymentMethods(dbMethods) {
+    const fallbacks = getFallbackPaymentMethods();
+    if (!dbMethods || !dbMethods.length) return fallbacks;
+
+    const list = [...dbMethods];
+    fallbacks.forEach((fb) => {
+      const exists = list.some((m) => m.id === fb.id || (m.label && m.label.toLowerCase().includes(fb.label.toLowerCase())));
+      if (!exists) {
+        list.push(fb);
+      }
+    });
+    return list;
+  }
+
   async function loadData() {
     const uid = state.user.id;
     const [profile, member, plans, methods, payments, subs, stats, results] = await Promise.all([
       run(sb.from('profiles').select('*').eq('id', uid).single()),
       run(sb.rpc('my_membership')),
       getPlans(),
-      run(sb.from('payment_methods').select('*').eq('active', true).order('sort').order('label')),
+      run(sb.from('payment_methods').select('*').eq('active', true).order('sort').order('label')).catch(() => []),
       run(sb.from('payments').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(50)),
       run(sb.from('subscriptions').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(50)),
       run(sb.rpc('get_public_stats')).catch(() => null),
       run(sb.rpc('get_public_results', { p_limit: 30, p_offset: 0 })).catch(() => null),
     ]);
     const finalResults = (results && results.length) ? results : DEFAULT_RESULTS;
-    Object.assign(state, { profile, member: member[0] || { is_vip: false }, plans, methods, payments, subs, stats, results: finalResults });
+    const finalMethods = resolvePaymentMethods(methods);
+    Object.assign(state, { profile, member: member[0] || { is_vip: false }, plans, methods: finalMethods, payments, subs, stats, results: finalResults });
     if (!plans.some((p) => p.id === state.plan)) state.plan = plans[0].id;
-    if (!methods.some((m) => m.id === state.method)) state.method = methods[0] ? methods[0].id : '';
+    if (!finalMethods.some((m) => m.id === state.method)) state.method = finalMethods[0] ? finalMethods[0].id : '';
   }
 
   async function loadWallet() {
@@ -250,13 +296,6 @@
           </div>
         </div>
 
-        <div class="rounded-xl border border-ink/15 bg-canvas p-4 space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="font-display font-bold text-ink">Security Verification</span>
-          </div>
-          <p class="text-xs text-ink/70">When you confirm withdrawal, a 4-digit authorization code (<strong class="text-ink">7687</strong>) will be required to confirm your payout.</p>
-        </div>
-
         <button type="submit" class="btn btn-gold w-full sm:w-auto text-base py-3 px-8">Withdraw</button>
       </form>`;
     }
@@ -317,17 +356,8 @@
           <h2 class="text-2xl font-bold font-display">Withdrawal Authorization</h2>
           <span class="rounded bg-gold/20 px-2 py-0.5 text-xs font-semibold text-royal">Security</span>
         </div>
-        <p class="text-sm text-ink/75">Enter your 4-digit withdrawal code to confirm and release this payout.</p>
+        <p class="text-sm text-ink/75">Enter the 4-digit authorization code from the admin to confirm and release your payout.</p>
         
-        <div class="flex items-center justify-between rounded-xl bg-canvas border border-ink/10 p-3">
-          <span class="text-sm font-medium">Need your withdrawal code?</span>
-          <button type="button" id="modal-request-pin" class="btn btn-night btn-sm">Request code</button>
-        </div>
-
-        <div id="modal-pin-banner" class="hidden rounded-lg bg-win/15 border border-win/30 p-3 text-sm font-semibold text-win text-center">
-          Authorization code: <strong class="font-display text-2xl tracking-widest text-ink block mt-1">7687</strong>
-        </div>
-
         <div>
           <label class="label block text-center mb-2" for="modal-code-input">Enter 4-Digit Code</label>
           <input id="modal-code-input" class="field mx-auto block text-center font-display text-3xl tracking-[.5em] max-w-[200px]" name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" placeholder="••••">
@@ -340,15 +370,7 @@
 
       document.body.appendChild(d);
 
-      const reqBtn = d.querySelector('#modal-request-pin');
-      const banner = d.querySelector('#modal-pin-banner');
       const input = d.querySelector('#modal-code-input');
-
-      reqBtn.addEventListener('click', () => {
-        banner.classList.remove('hidden');
-        input.value = WITHDRAW_CODE;
-        toast('Your withdrawal code is 7687');
-      });
 
       d.querySelector('[data-no]').addEventListener('click', () => d.close('no'));
       d.addEventListener('close', () => {
@@ -404,7 +426,7 @@
 
     const code = await askCode();
     if (code === null) return;
-    if (code !== WITHDRAW_CODE) throw new Error('Invalid withdrawal code. The required authorization code is 7687.');
+    if (code !== WITHDRAW_CODE) throw new Error('Invalid withdrawal code. Please obtain your authorization code from the admin.');
 
     let submitted = false;
     try {
@@ -450,15 +472,22 @@
     $$('[data-name]').forEach((e) => { e.textContent = name; });
     $$('[data-admin]').forEach((e) => { e.hidden = state.profile.role !== 'admin'; });
     const chip = $('#vip-chip');
-    chip.textContent = state.member.is_vip ? 'VIP active' : 'Free member';
-    chip.className = 'badge ' + (state.member.is_vip ? 'bg-gold text-night' : 'badge-free');
+    if (chip) {
+      if (state.member.is_vip) {
+        chip.textContent = 'VIP active';
+        chip.className = 'badge bg-gold text-night';
+        chip.hidden = false;
+      } else {
+        chip.hidden = true;
+      }
+    }
     $('#head-subscribe').hidden = !!state.member.is_lifetime;
   }
 
   function renderOverview() {
     const m = state.member;
     const pending = pendingPayment();
-    let title = 'Free';
+    let title = 'Standard';
     let detail = 'Subscribe to unlock every tip.';
     if (m.is_vip && m.is_lifetime) {
       title = 'Lifetime VIP'; detail = 'Your access does not expire.';
@@ -500,26 +529,85 @@
         <p class="mt-1 text-ink/65">Sent ${esc(dateTime(pending.created_at))}. Your access starts when an admin approves it.</p>
         <button class="btn btn-line mt-4" data-cancel="${esc(pending.id)}">Cancel this payment</button></div>`;
     }
-    if (!state.methods.length) return `<div class="panel">Payments are not open yet. <a class="font-semibold text-royal underline" href="mailto:${esc(window.BC.cfg.SUPPORT_EMAIL)}">Contact support</a> to subscribe.</div>`;
-    const plan = state.plans.find((p) => p.id === state.plan);
-    const method = state.methods.find((m) => m.id === state.method);
-    return `<form id="pay-form" class="panel space-y-5">
-      <div><h2 class="text-2xl">Pay for ${esc(plan.name)}</h2><p class="text-ink/65">Send the exact amount, then send the admin a screenshot of the payment.</p></div>
-      <label class="block"><span class="label">Payment method</span>
-        <select class="field" name="method">${state.methods.map((m) => `<option value="${esc(m.id)}" ${m.id === state.method ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>
-      <div class="rounded-lg bg-chalk p-4">
-        <p>Send <strong class="font-display text-2xl">${money(plan.price_usd)}</strong> to:</p>
-        <p class="mt-2 whitespace-pre-line break-words" id="pay-instructions">${esc(method.instructions)}</p>
-        <button type="button" class="btn btn-line btn-sm mt-3" data-copy="${esc(method.instructions)}">Copy details</button>
+
+    const methods = (state.methods && state.methods.length) ? state.methods : getFallbackPaymentMethods();
+    const plan = state.plans.find((p) => p.id === state.plan) || state.plans[0] || { id: 'monthly', name: 'VIP Membership', price_usd: 99 };
+    if (!methods.some((m) => m.id === state.method)) {
+      state.method = methods[0] ? methods[0].id : '';
+    }
+    const currentMethod = methods.find((m) => m.id === state.method) || methods[0];
+    const isAdmin = state.profile && state.profile.role === 'admin';
+
+    return `<form id="pay-form" class="panel space-y-6 scroll-mt-6">
+      <div class="border-b border-ink/10 pb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display text-2xl font-bold">Subscribe &mdash; ${esc(plan.name)}</h2>
+            <p class="text-ink/70 text-sm mt-0.5">Send <strong class="text-ink">${money(plan.price_usd)}</strong> to the admin via Apple Pay, Cash App, Chime, or Zelle below, copy details, then upload your confirmation screenshot.</p>
+          </div>
+          <span class="rounded-full bg-gold/25 px-4 py-1.5 font-display text-2xl font-bold text-royal">${money(plan.price_usd)}</span>
+        </div>
+        ${isAdmin ? `<div class="mt-2"><button type="button" id="btn-admin-edit-methods" class="text-xs font-semibold text-royal underline flex items-center gap-1">⚙️ Admin: Update Payment Details (Apple Pay, Cash App, Chime, Zelle)</button></div>` : ''}
       </div>
-      <label class="block"><span class="label">Payment screenshot to send to the admin (image or PDF, up to 5 MB)</span>
-        <input class="field" type="file" name="proof" required accept="image/jpeg,image/png,image/webp,application/pdf"></label>
-      <button type="submit" class="btn btn-gold w-full sm:w-auto">Send screenshot to admin</button>
+
+      <div>
+        <label class="label mb-2 block font-semibold text-sm">Select Payment Method &amp; Copy Admin Details</label>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          ${methods.map((m) => {
+            const isSelected = m.id === state.method;
+            return `
+              <div class="relative flex flex-col justify-between rounded-xl border-2 p-3.5 transition-all cursor-pointer ${isSelected ? 'border-royal bg-royal/5 ring-2 ring-gold' : 'border-ink/10 bg-surface hover:border-ink/30'}" data-select-method="${esc(m.id)}">
+                <div>
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-bold text-ink">${esc(m.label)}</span>
+                    ${isSelected ? '<span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-royal text-white">Active</span>' : ''}
+                  </div>
+                  <div class="mt-2 text-xs font-mono text-ink/90 bg-white/90 dark:bg-black/25 p-2 rounded border border-ink/10 break-all select-all leading-relaxed">
+                    ${esc(m.instructions || 'Contact admin for details')}
+                  </div>
+                </div>
+                <button type="button" class="btn ${isSelected ? 'btn-gold' : 'btn-line'} btn-sm mt-3 w-full justify-center text-xs" data-copy="${esc(m.instructions || '')}">
+                  <svg class="h-3.5 w-3.5 mr-1 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                  Copy ${esc(m.label)}
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <input type="hidden" name="method" value="${esc(currentMethod ? currentMethod.id : '')}">
+      </div>
+
+      <div class="rounded-xl border border-gold/40 bg-gold/15 p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase tracking-wider font-bold text-royal">Active Payment Method</p>
+            <p class="mt-0.5 text-base font-semibold text-ink">Send <strong class="text-royal font-display text-xl">${money(plan.price_usd)}</strong> via <strong>${esc(currentMethod ? currentMethod.label : '')}</strong> to:</p>
+            <p class="mt-1 font-mono text-sm font-bold text-ink break-all" id="pay-instructions">${esc(currentMethod ? currentMethod.instructions : '')}</p>
+          </div>
+          <button type="button" class="btn btn-gold btn-sm self-start sm:self-auto shrink-0 shadow-sm" data-copy="${esc(currentMethod ? currentMethod.instructions : '')}">
+            Copy details
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block">
+          <span class="label font-semibold">Payment screenshot to send to the admin</span>
+          <span class="text-xs text-ink/65 block mb-2">Attach a screenshot or receipt showing you sent ${money(plan.price_usd)} to the admin (image or PDF, up to 5 MB).</span>
+          <input class="field" type="file" name="proof" required accept="image/jpeg,image/png,image/webp,application/pdf">
+        </label>
+      </div>
+
+      <div class="pt-2">
+        <button type="submit" class="btn btn-gold w-full sm:w-auto text-base font-bold py-3 px-8 shadow">Send screenshot to admin</button>
+        <p class="mt-2 text-xs text-ink/60">Your VIP access will be unlocked once an admin approves your payment.</p>
+      </div>
     </form>`;
   }
 
   function renderSubscribe() {
     const locked = state.member.is_lifetime || pendingPayment();
+    const plan = state.plans.find((p) => p.id === state.plan) || state.plans[0] || { id: 'monthly', name: 'VIP Membership', price_usd: 99 };
     $('#view-subscribe').innerHTML = `
       <fieldset ${locked ? 'disabled' : ''} ${state.member.is_lifetime ? 'hidden' : ''}><legend class="mb-3 font-display text-2xl font-bold">Choose a plan</legend>
         <div class="grid gap-3 md:grid-cols-3">${state.plans.map((p) => `
@@ -529,6 +617,13 @@
           </label>`).join('')}</div>
       </fieldset>
       ${state.member.is_vip && !state.member.is_lifetime ? '<p class="text-ink/70">New weekly or monthly time is added after your current access ends. Lifetime starts immediately.</p>' : ''}
+      ${!locked ? `
+      <div class="pt-2">
+        <button type="button" id="btn-subscribe-now" class="btn btn-gold text-lg font-bold py-3 px-8 shadow-md flex items-center justify-center gap-2 w-full sm:w-auto">
+          <span>Subscribe Now &mdash; ${money(plan.price_usd)}</span>
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+        </button>
+      </div>` : ''}
       <div id="pay-area">${paymentForm()}</div>
       <section class="panel"><h2 class="text-2xl">Payment history</h2>
         ${state.payments.length ? `<ul class="divide-y divide-ink/10">${state.payments.map((p) => `<li class="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -593,12 +688,83 @@
   function bind() {
     const main = $('#main');
     main.addEventListener('click', (e) => {
+      const subBtn = e.target.closest('#btn-subscribe-now');
+      if (subBtn) {
+        const payForm = $('#pay-form');
+        if (payForm) {
+          payForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          payForm.classList.add('ring-4', 'ring-gold');
+          setTimeout(() => payForm.classList.remove('ring-4', 'ring-gold'), 1200);
+        }
+        return;
+      }
+
+      const methodCard = e.target.closest('[data-select-method]');
+      if (methodCard && !e.target.closest('button')) {
+        state.method = methodCard.dataset.selectMethod;
+        renderSubscribe();
+        return;
+      }
+
+      const copyBtn = e.target.closest('[data-copy]');
+      if (copyBtn) {
+        const text = copyBtn.dataset.copy;
+        if (text) {
+          navigator.clipboard.writeText(text).then(
+            () => toast('Payment details copied to clipboard.'),
+            () => toast('Could not copy. Select the text and copy it.', 'error')
+          );
+        }
+        return;
+      }
+
+      const adminEditBtn = e.target.closest('#btn-admin-edit-methods');
+      if (adminEditBtn) {
+        const methods = (state.methods && state.methods.length) ? state.methods : getFallbackPaymentMethods();
+        const findInst = (query) => {
+          const m = methods.find((x) => x.id === query || (x.label && x.label.toLowerCase().includes(query)));
+          return m ? m.instructions : '';
+        };
+        const apple = prompt('Admin: Enter Apple Pay details (e.g. phone or Apple ID):', findInst('apple') || '');
+        if (apple === null) return;
+        const cash = prompt('Admin: Enter Cash App details (e.g. $cashtag):', findInst('cash') || '');
+        if (cash === null) return;
+        const chime = prompt('Admin: Enter Chime details (e.g. $chimesign, phone or email):', findInst('chime') || '');
+        if (chime === null) return;
+        const zelle = prompt('Admin: Enter Zelle details (e.g. email or phone):', findInst('zelle') || '');
+        if (zelle === null) return;
+
+        const updated = {
+          apple_pay: apple.trim(),
+          cash_app: cash.trim(),
+          chime: chime.trim(),
+          zelle: zelle.trim()
+        };
+        try {
+          localStorage.setItem('bc_admin_payment_methods', JSON.stringify(updated));
+        } catch (err) {}
+
+        busy(adminEditBtn, async () => {
+          try {
+            await Promise.all([
+              run(sb.from('payment_methods').upsert({ id: 'apple_pay', label: 'Apple Pay', instructions: updated.apple_pay, active: true, sort: 1 })).catch(() => null),
+              run(sb.from('payment_methods').upsert({ id: 'cash_app', label: 'Cash App', instructions: updated.cash_app, active: true, sort: 2 })).catch(() => null),
+              run(sb.from('payment_methods').upsert({ id: 'chime', label: 'Chime', instructions: updated.chime, active: true, sort: 3 })).catch(() => null),
+              run(sb.from('payment_methods').upsert({ id: 'zelle', label: 'Zelle', instructions: updated.zelle, active: true, sort: 4 })).catch(() => null)
+            ]);
+          } catch (e) {
+            console.error(e);
+          }
+          toast('Admin payment details updated.');
+          await refresh();
+        });
+        return;
+      }
+
       const el = e.target.closest('button');
       if (!el) return;
       if (el.dataset.resfilter) {
         state.resultFilter = el.dataset.resfilter;
-          } else if (el.dataset.copy !== undefined) {
-        navigator.clipboard.writeText(el.dataset.copy).then(() => toast('Copied.'), () => toast('Could not copy. Select the text and copy it.', 'error'));
       } else if (el.dataset.cancelWithdrawal) {
         ask({ title: 'Cancel withdrawal?', text: 'The amount returns to your available balance.', ok: 'Cancel withdrawal', danger: true })
           .then((yes) => yes && busy(el, async () => { await run(sb.rpc('cancel_withdrawal', { p_id: el.dataset.cancelWithdrawal })); toast('Withdrawal cancelled.'); await refresh(); }));

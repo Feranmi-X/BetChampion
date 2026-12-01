@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My dashboard | BetChampions</title>
+  <meta name="description" content="BetChampions VIP sports betting tips.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1B45">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23FFC226%22/%3E%3Cpath%20d=%22M19%2013h26v13c0%208-5.5%2014-10%2015.4V46h7v6H22v-6h7v-4.600C24.5%2040%2019%2034%2019%2026z%22%20fill=%22%230B1B45%22/%3E%3Cpath%20d=%22M19%2018h-8v4c0%206%204%2010%2010%2011M45%2018h8v4c0%206-4%2010-10%2011%22%20fill=%22none%22%20stroke=%22%230B1B45%22%20stroke-width=%224%22/%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/vendor/tailwind.js"></script>
+</head>
+<body class="">
+<div class="min-h-[100dvh] lg:flex">
+  <aside class="on-dark sticky top-0 hidden h-[100dvh] w-64 shrink-0 flex-col gap-1 overflow-y-auto bg-night p-4 lg:flex">
+    <div class="mb-6">
+      <a href="index.html" class="flex items-center gap-2 font-display text-xl font-extrabold text-white sm:text-2xl">
+        <img src="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23FFC226%22/%3E%3Cpath%20d=%22M19%2013h26v13c0%208-5.5%2014-10%2015.4V46h7v6H22v-6h7v-4.600C24.5%2040%2019%2034%2019%2026z%22%20fill=%22%230B1B45%22/%3E%3Cpath%20d=%22M19%2018h-8v4c0%206%204%2010%2010%2011M45%2018h8v4c0%206-4%2010-10%2011%22%20fill=%22none%22%20stroke=%22%230B1B45%22%20stroke-width=%224%22/%3E%3C/svg%3E" alt="" width="32" height="32">
+        <span>BetChampions</span>
+      </a>
+    </div>
+    <nav aria-label="Sections" class="flex flex-col gap-1">
+      <a data-nav="overview" href="#overview" class="side-link">Overview</a>
+      <a data-nav="subscribe" href="#subscribe" class="side-link">Package</a>
+      <a data-nav="withdraw" href="#withdraw" class="side-link">Withdraw</a>
+      <a data-nav="payouts" href="#payouts" class="side-link">Payouts</a>
+      <a data-nav="account" href="#account" class="side-link">Account</a>
+    </nav>
+    <div class="mt-auto flex flex-col gap-1 border-t border-white/10 pt-3">
+      <button type="button" data-theme-toggle class="side-link"></button>
+      <a href="index.html" class="side-link">Back home</a>
+      <a data-admin hidden href="admin.html" class="side-link">Admin panel</a>
+      <button type="button" data-signout class="side-link">Sign out</button>
+    </div>
+  </aside>
+
+  <div class="min-w-0 flex-1">
+    <div class="on-dark sticky top-0 z-30 flex min-h-[60px] items-center justify-between gap-2 bg-night px-4 lg:hidden">
+      <a href="index.html" class="flex items-center gap-2 font-display text-xl font-extrabold text-white sm:text-2xl">
+        <img src="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23FFC226%22/%3E%3Cpath%20d=%22M19%2013h26v13c0%208-5.5%2014-10%2015.4V46h7v6H22v-6h7v-4.600C24.5%2040%2019%2034%2019%2026z%22%20fill=%22%230B1B45%22/%3E%3Cpath%20d=%22M19%2018h-8v4c0%206%204%2010%2010%2011M45%2018h8v4c0%206-4%2010-10%2011%22%20fill=%22none%22%20stroke=%22%230B1B45%22%20stroke-width=%224%22/%3E%3C/svg%3E" alt="" width="32" height="32">
+        <span class="max-[379px]:sr-only">BetChampions</span>
+      </a>
+      <div class="flex gap-2">
+        <button type="button" data-theme-toggle="icon" class="btn btn-ghost btn-sm"></button>
+        <a href="index.html" class="btn btn-ghost btn-sm">Back home</a>
+      </div>
+    </div>
+
+    <main id="main" class="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12">
+      <p id="loading" role="status" class="empty">Loading…</p>
+      <div id="content" hidden class="space-y-5">
+        <header class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-4xl font-display font-bold">Overview</h1>
+            <p data-name class="break-all text-ink/65"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="vip-chip" class="badge"></span>
+            <a href="#subscribe" id="head-subscribe" class="btn btn-gold btn-sm">Subscribe now</a>
+          </div>
+        </header>
+
+        <section id="view-overview" hidden class="space-y-5"></section>
+        <section id="view-withdraw" hidden class="space-y-5"></section>
+        <section id="view-payouts" hidden class="space-y-5"></section>
+        <section id="view-subscribe" hidden class="space-y-5"></section>
+        <section id="view-account" hidden class="space-y-5">
+          <div class="grid items-start gap-5 xl:grid-cols-2">
+            <form id="profile-form" class="panel space-y-4">
+              <h2 class="text-2xl font-bold">Your details</h2>
+              <label class="block"><span class="label">Full name</span><input class="field" type="text" name="full_name" required maxlength="80" autocomplete="name"></label>
+              <label class="block"><span class="label">Email</span><input class="field" type="email" name="email" readonly aria-readonly="true"></label>
+              <label class="block"><span class="label">Phone</span><input class="field" type="tel" name="phone" maxlength="30" autocomplete="tel"></label>
+              <button type="submit" class="btn btn-night">Save details</button>
+            </form>
+            <form id="password-form" class="panel space-y-4">
+              <h2 class="text-2xl font-bold">Change password</h2>
+              <label class="block"><span class="label">New password</span><input class="field" type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+              <label class="block"><span class="label">Repeat new password</span><input class="field" type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+              <button type="submit" class="btn btn-night">Change password</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <nav aria-label="Sections" class="on-dark fixed inset-x-0 bottom-0 z-30 flex bg-night pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <a data-nav="overview" href="#overview" class="tab-link">Overview</a>
+    <a data-nav="subscribe" href="#subscribe" class="tab-link">Package</a>
+    <a data-nav="withdraw" href="#withdraw" class="tab-link">Withdraw</a>
+    <a data-nav="payouts" href="#payouts" class="tab-link">Payouts</a>
+    <button type="button" id="more-btn" aria-haspopup="dialog" class="tab-link">More</button>
+  </nav>
+</div>
+
+<dialog id="more-menu" aria-label="More pages" class="on-dark fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-night p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-white backdrop:bg-black/60">
+  <div class="flex flex-col gap-1">
+    <a data-nav="payouts" href="#payouts" class="side-link">Payouts</a>
+    <a data-nav="account" href="#account" class="side-link">Account</a>
+    <a data-admin hidden href="admin.html" class="side-link">Admin panel</a>
+    <a href="index.html" class="side-link">Back home</a>
+    <button type="button" data-signout class="side-link">Sign out</button>
+    <button type="button" data-close class="btn btn-ghost mt-2">Close</button>
+  </div>
+</dialog>
+
+  <script src="assets/js/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/dashboard.js"></script>
+</body>
+</html>

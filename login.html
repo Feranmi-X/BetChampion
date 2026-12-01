@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in | BetChampions</title>
+  <meta name="description" content="BetChampions VIP sports betting tips.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1B45">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23FFC226%22/%3E%3Cpath%20d=%22M19%2013h26v13c0%208-5.5%2014-10%2015.4V46h7v6H22v-6h7v-4.600C24.5%2040%2019%2034%2019%2026z%22%20fill=%22%230B1B45%22/%3E%3Cpath%20d=%22M19%2018h-8v4c0%206%204%2010%2010%2011M45%2018h8v4c0%206-4%2010-10%2011%22%20fill=%22none%22%20stroke=%22%230B1B45%22%20stroke-width=%224%22/%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="assets/js/theme.js"></script>
+  <script src="assets/js/vendor/tailwind.js"></script>
+</head>
+<body class="">
+<main class="pitch on-dark flex min-h-[100dvh] flex-col items-center justify-center gap-6 px-4 py-10">
+  <div class="flex gap-2"><button type="button" data-theme-toggle="icon" class="btn btn-ghost btn-sm"></button><a href="index.html" class="btn btn-ghost btn-sm">Back home</a></div>
+  <a href="index.html" class="flex items-center gap-2 font-display text-xl font-extrabold text-white sm:text-2xl">
+  <img src="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20rx=%2214%22%20fill=%22%23FFC226%22/%3E%3Cpath%20d=%22M19%2013h26v13c0%208-5.5%2014-10%2015.4V46h7v6H22v-6h7v-4.600C24.5%2040%2019%2034%2019%2026z%22%20fill=%22%230B1B45%22/%3E%3Cpath%20d=%22M19%2018h-8v4c0%206%204%2010%2010%2011M45%2018h8v4c0%206-4%2010-10%2011%22%20fill=%22none%22%20stroke=%22%230B1B45%22%20stroke-width=%224%22/%3E%3C/svg%3E" alt="" width="32" height="32"><span>BetChampions</span></a>
+  <div class="w-full max-w-md rounded-xl bg-surface p-5 text-ink shadow-2xl sm:p-8 [&_:focus-visible]:outline-royal">
+<h1 id="auth-title" class="text-4xl">Sign in</h1><p id="auth-sub" class="mb-5 text-ink/65"></p>
+<p id="auth-message" hidden role="status" class="mb-4 rounded-lg bg-gold/20 p-3 font-semibold"></p>
+<form id="form-login" data-mode="login" class="space-y-4">
+  <label class="block"><span class="label">Email</span><input class="field" type="email" name="email" required autocomplete="email"></label>
+  <div><label class="label" for="login-password">Password</label><div class="flex gap-2"><input class="field" id="login-password" type="password" name="password" required  autocomplete="current-password"><button type="button" data-reveal="login-password" class="btn btn-line btn-sm">Show</button></div></div>
+  <button type="submit" class="btn btn-night w-full">Sign in</button>
+  <div class="flex flex-wrap justify-between gap-x-4"><button type="button" data-go="forgot" class="min-h-[44px] font-semibold text-royal underline">Forgot password?</button><button type="button" data-go="signup" class="min-h-[44px] font-semibold text-royal underline">Create an account</button></div>
+</form>
+<form id="form-signup" data-mode="signup" hidden class="space-y-4">
+  <label class="block"><span class="label">Full name</span><input class="field" type="text" name="full_name" required maxlength="80" autocomplete="name"></label>
+  <label class="block"><span class="label">Email</span><input class="field" type="email" name="email" required autocomplete="email"></label>
+  <label class="block"><span class="label">Phone (optional)</span><input class="field" type="tel" name="phone" maxlength="30" autocomplete="tel"></label>
+  <div><label class="label" for="new-password">Password (at least 8 characters)</label><div class="flex gap-2"><input class="field" id="new-password" type="password" name="password" required minlength="8" autocomplete="new-password"><button type="button" data-reveal="new-password" class="btn btn-line btn-sm">Show</button></div></div>
+  <div><label class="label" for="confirm-password">Repeat password</label><div class="flex gap-2"><input class="field" id="confirm-password" type="password" name="confirm" required minlength="8" autocomplete="new-password"><button type="button" data-reveal="confirm-password" class="btn btn-line btn-sm">Show</button></div></div>
+  <label class="flex items-start gap-3"><input type="checkbox" required class="mt-1 h-5 w-5 shrink-0"><span>I am 18 or older (or the legal age where I live) and I accept the <a class="text-royal underline" href="legal.html" target="_blank">terms and privacy policy</a>.</span></label>
+  <button type="submit" class="btn btn-gold w-full">Create account</button>
+  <div class="text-center"><button type="button" data-go="login" class="min-h-[44px] font-semibold text-royal underline">I already have an account</button></div>
+</form>
+<form id="form-forgot" data-mode="forgot" hidden class="space-y-4">
+  <label class="block"><span class="label">Email</span><input class="field" type="email" name="email" required autocomplete="email"></label>
+  <button type="submit" class="btn btn-night w-full">Send reset link</button>
+  <div class="text-center"><button type="button" data-go="login" class="min-h-[44px] font-semibold text-royal underline">Back to sign in</button></div>
+</form></div>
+  <p class="max-w-md text-center text-sm text-white/65">18+ only. Betting involves risk. <a class="underline" href="legal.html">Terms and privacy</a></p>
+</main>
+  <script src="assets/js/vendor/supabase.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/auth.js"></script>
+</body>
+</html>
